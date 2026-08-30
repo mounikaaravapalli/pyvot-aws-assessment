@@ -20,7 +20,7 @@ export default function CommentList({ slug }: Props) {
   const createMutate = useMutation({
     mutationFn: (comment: string) => createComment(slug, comment),
     onMutate: async comment => {
-      await queryClient.cancelQueries(['comments', slug]);
+      await queryClient.cancelQueries({ queryKey: ['comments', slug] });
 
       const previousComments = queryClient.getQueryData(['comments', slug]);
 
@@ -60,7 +60,7 @@ export default function CommentList({ slug }: Props) {
   const deleteMutate = useMutation({
     mutationFn: (id: number) => deleteComment(slug, id),
     onMutate: async id => {
-      await queryClient.cancelQueries(['comments', slug]);
+      await queryClient.cancelQueries({ queryKey: ['comments', slug] });
 
       const previousComments = queryClient.getQueryData(['comments', slug]);
 

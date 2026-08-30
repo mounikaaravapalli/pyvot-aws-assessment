@@ -3,21 +3,21 @@ import { RegisterCredentials } from '../models/register-credentials.model';
 import { User } from '../models/user.model';
 import { getHeaders } from '../utils/headers.util';
 export async function login(credentials: LoginCredentials) {
-  return fetch('https://api.realworld.io/api/users/login', {
+  return fetch('/api/users/login', {
     method: 'POST',
     headers: getHeaders(),
     body: JSON.stringify({ user: credentials }),
   });
 }
 export async function register(credentials: RegisterCredentials) {
-  return fetch('https://api.realworld.io/api/users', {
+  return fetch('/api/users', {
     method: 'POST',
     headers: getHeaders(),
     body: JSON.stringify({ user: credentials }),
   });
 }
 export async function getCurrentUser(): Promise<User> {
-  return fetch('https://api.realworld.io/api/user', {
+  return fetch('/api/user', {
     method: 'GET',
     headers: getHeaders(),
   })
@@ -26,7 +26,7 @@ export async function getCurrentUser(): Promise<User> {
 }
 
 export async function updateUser(user: unknown) {
-  return fetch('https://api.realworld.io/api/user', {
+  return fetch('/api/user', {
     method: 'PUT',
     headers: getHeaders(),
     body: JSON.stringify({ user }),

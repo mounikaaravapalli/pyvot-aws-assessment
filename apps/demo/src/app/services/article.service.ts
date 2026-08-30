@@ -13,7 +13,7 @@ export async function getArticles(
     ...(tag ? { tag } : {}),
     ...(favorited ? { favorited } : {}),
   });
-  return fetch('https://api.realworld.io/api/articles?' + params, {
+  return fetch('/api/articles?' + params, {
     headers: getHeaders(),
     signal,
   }).then(res => res.json());
@@ -27,14 +27,14 @@ export async function getPersonalFeed(
     limit: (limit || '10').toString(),
     offset: (offset || '0').toString(),
   });
-  return fetch('https://api.realworld.io/api/articles/feed?' + params, {
+  return fetch('/api/articles/feed?' + params, {
     headers: getHeaders(),
     signal,
   }).then(res => res.json());
 }
 
 export async function getArticle(slug: string): Promise<Article> {
-  return fetch(`https://api.realworld.io/api/articles/${slug}`, {
+  return fetch(`/api/articles/${slug}`, {
     headers: getHeaders(),
   })
     .then(res => res.json())
@@ -42,7 +42,7 @@ export async function getArticle(slug: string): Promise<Article> {
 }
 
 export async function createArticle(article: unknown): Promise<Response> {
-  return fetch('https://api.realworld.io/api/articles', {
+  return fetch('/api/articles', {
     method: 'POST',
     headers: getHeaders(),
     body: JSON.stringify({ article }),
@@ -50,7 +50,7 @@ export async function createArticle(article: unknown): Promise<Response> {
 }
 
 export async function updateArticle(slug: string, article: unknown): Promise<Response> {
-  return fetch(`https://api.realworld.io/api/articles/${slug}`, {
+  return fetch(`/api/articles/${slug}`, {
     method: 'PUT',
     headers: getHeaders(),
     body: JSON.stringify({ article }),
@@ -58,14 +58,14 @@ export async function updateArticle(slug: string, article: unknown): Promise<Res
 }
 
 export async function deleteArticle(slug: string): Promise<Response> {
-  return fetch(`https://api.realworld.io/api/articles/${slug}`, {
+  return fetch(`/api/articles/${slug}`, {
     method: 'DELETE',
     headers: getHeaders(),
   });
 }
 
 export async function favoriteArticle(slug: string): Promise<Article> {
-  return fetch(`https://api.realworld.io/api/articles/${slug}/favorite`, {
+  return fetch(`/api/articles/${slug}/favorite`, {
     method: 'POST',
     headers: getHeaders(),
   })
@@ -74,7 +74,7 @@ export async function favoriteArticle(slug: string): Promise<Article> {
 }
 
 export async function unfavoriteArticle(slug: string): Promise<Article> {
-  return fetch(`https://api.realworld.io/api/articles/${slug}/favorite`, {
+  return fetch(`/api/articles/${slug}/favorite`, {
     method: 'DELETE',
     headers: getHeaders(),
   })

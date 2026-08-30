@@ -9,8 +9,6 @@ export default function Markup({ content }: Props) {
     __html: marked(content, {
       breaks: true,
       gfm: true,
-      mangle: false,
-      headerIds: false,
     }),
   };
 

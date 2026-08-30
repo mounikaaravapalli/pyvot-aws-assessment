@@ -60,3 +60,19 @@ static-storybook
 
 .nx/cache
 .angular
+
+# Terraform local files
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+
+# Terraform local files
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+
+terraform.tfvars
+terraform/tfplan*
+terraform/lambda/idle_watcher.zip

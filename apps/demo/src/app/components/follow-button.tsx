@@ -57,9 +57,9 @@ export default function FollowButton({ username, following, slug }: Props) {
     },
     onSettled: (data, error, slug) => {
       if (slug) {
-        queryClient.invalidateQueries(['article', slug]);
+        queryClient.invalidateQueries({ queryKey: ['article', slug] });
       } else {
-        queryClient.invalidateQueries(['profile', username]);
+        queryClient.invalidateQueries({ queryKey: ['profile', username] });
       }
     },
   });
