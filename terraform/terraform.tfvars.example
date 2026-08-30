@@ -1,0 +1,6 @@
+region = "us-east-1"
+project = "pyvot-assessment"
+image_tag = "assessment"
+initial_desired_count = 0
+idle_minutes = 15
+enable_nat_gateway = false
