@@ -1,0 +1,9 @@
+.git
+.github
+.terraform
+node_modules
+dist
+coverage
+*.tfstate
+*.tfstate.*
+docs/evidence
