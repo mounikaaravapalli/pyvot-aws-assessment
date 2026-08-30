@@ -1,53 +1,86 @@
-![RealWorld Example Applications](media/realworld-dual-mode.png)
+# Pyvot AWS Distributed Deployment
 
-<p align="center" style="margin-top: 30px;">
-<img src="media/stacks_hr.gif"  />
-</p>
+This deploys the exact assessment repository
+`https://github.com/gothinkster/realworld-fork` as three tiers:
 
-<a href="https://conduit.realworld.how/"><img src="media/conduit_l.png" align="right" width="250px" /></a>
+- React/Vite frontend from `apps/demo`
+- Node/Express API from `apps/api`
+- Prisma with PostgreSQL on private Amazon RDS
 
-### See how _the exact same_ Medium.com clone (called [Conduit](https://conduit.realworld.how)) is built using different [frontends](https://codebase.show/projects/realworld?category=frontend) and [backends](https://codebase.show/projects/realworld?category=backend). Yes, you can mix and match them, because **they all adhere to the same [API spec](https://realworld-docs.netlify.app/docs/specs/backend-specs/introduction)** 😮😎
+The ALB is the only public entry point. It routes `/api/*` to the backend and
+all other paths to the frontend. ECS Fargate tasks and RDS use private subnets.
 
-While most "todo" demos provide an excellent cursory glance at a framework's capabilities, they typically don't convey the knowledge & perspective required to actually build _real_ applications with it.
+## Run
 
-**RealWorld** solves this by allowing you to choose any frontend (React, Angular, & more) and any backend (Node, Django, & more) and see how they power a real-world, beautifully designed full-stack app called [**Conduit**](https://conduit.realworld.how).
+Prerequisites: AWS CLI, Terraform >= 1.7, Docker, Git and jq.
 
-_Read the [full blog post announcing RealWorld on Medium.](https://medium.com/@ericsimons/introducing-realworld-6016654d36b5)_
+```bash
+cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+terraform -chdir=terraform init
+terraform -chdir=terraform plan -out=tfplan
+terraform -chdir=terraform apply tfplan
+aws ecs update-service --cluster pyvot-assessment --service frontend --desired-count 1 --force-new-deployment
+aws ecs update-service --cluster pyvot-assessment --service backend --desired-count 1 --force-new-deployment
+terraform -chdir=terraform output -raw url
+```
 
-Join us on [GitHub Discussions!](https://github.com/gothinkster/realworld/discussions) 🎉
+Run a load test and capture CloudWatch ECS task-count/CPU graphs. To remove every
+billable resource:
 
-# Implementations
+```bash
+terraform -chdir=terraform destroy
+```
 
-Over 100 implementations have been created using various languages, libraries, and frameworks.
+## Decisions
 
-Explore them on [**CodebaseShow**](https://codebase.show/projects/realworld).
+- Fargate minimizes operations in a two-day exercise. EC2/Spot is cheaper for
+  predictable steady load.
+- Two AZs are used for ALB and tasks. RDS is Single-AZ to control assessment
+  cost; production should use Multi-AZ.
+- Tasks pull images and send logs through VPC endpoints. Optional NAT is exposed
+  as a variable because endpoint hourly charges can exceed one NAT gateway here.
+- Secrets Manager injects DB credentials at runtime. Terraform state therefore
+  remains sensitive and should use encrypted S3 state with locking in production.
+- Target tracking scales 0-4 tasks at 60% CPU. A one-minute Lambda watcher uses
+  ALB RequestCount to set both services to zero after the idle window and to one
+  when traffic returns.
 
-# Create a new implementation
+Scale-from-zero has an honest limitation: the first request can receive 503 and
+must retry while ECS starts a healthy target (typically 30-120 seconds). A
+production system should keep a floor of one, warm on a schedule, or use an
+edge holding page/queue.
 
-[**Create a new implementation >>>**](https://realworld-docs.netlify.app/docs/implementation-creation/introduction)
+## CI design
 
-Or you can [view upcoming implementations (WIPs)](https://github.com/gothinkster/realworld/discussions/categories/wip-implementations).
+PR: tests, Terraform format/validate, Checkov, Trivy and secret scan. Merge:
+build once, push a Git-SHA image, register a task revision, deploy staging,
+smoke-test, approve, then promote the same digest to production using OIDC.
 
-# Learn more
+## Evidence checklist
 
-- ["Introducing RealWorld 🙌"](https://medium.com/@ericsimons/introducing-realworld-6016654d36b5) by Eric Simons
-- Every tutorial is built against the same [API spec](api/) to ensure modularity of every frontend & backend
-- Every frontend utilizes the same handcrafted [Bootstrap 4 theme](https://github.com/gothinkster/conduit-bootstrap-template) for identical UI/UX
-- There is a hosted version of the backend API available for public usage, no API keys are required
-- Interested in creating a new RealWorld stack? View our [starter guide & spec](https://realworld-docs.netlify.app/docs/implementation-creation/introduction)
+1. Working UI and API response.
+2. ECS scale-out and scale-in task counts under load.
+3. Lambda log showing desired count zero and later one.
+4. CloudWatch alarm and log stream.
+5. Terraform destroy output and empty resource checks.
 
-# Active Maintainers
+AI assisted with the Terraform skeleton and design review. The author validated
+the network, IAM, scaling and cost assumptions and remains responsible for every
+line submitted.
 
-#### [Gérôme Grignon](https://github.com/geromegrignon) - Maintainer
+## Validation completed
 
-<img align="left" width="40" height="40" src="https://avatars.githubusercontent.com/u/32737308?v=4">
+- Local Prisma migrations against PostgreSQL
+- Local API and React application
+- Production frontend and backend builds
+- Separate frontend and backend Docker images
+- Images pushed to private ECR
+- Terraform deployment of 56 AWS resources
+- One-off ECS migration task completed with exit code 0
+- Frontend and backend ECS services reached 1/1 running
+- ALB served the application and routed `/api/*`
+- User registration and article persistence through private RDS
 
-Gérôme is a Software Engineer at Sfeir. He's an open-source enthusiast.<br /><br />
-
-#### [Manuel Vila](https://github.com/mvila) - Maintainer
-
-<img align="left" width="40" height="40" src="https://avatars.githubusercontent.com/u/381671?v=40">
-
-Manuel is an independent Software Engineer, creator of the [Layr framework](https://layrjs.com) and the [CodebaseShow website](https://codebase.show/).<br /><br />
-
-[![Brought to you by Thinkster](media/end.png)](https://thinkster.io)
+The submitted evidence records the observed results. A short load burst was
+executed; no scale-out was observed within the test window, so this is not
+claimed as successful scale-out evidence.

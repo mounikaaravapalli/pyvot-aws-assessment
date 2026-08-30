@@ -78,3 +78,5 @@ terraform/tfplan*
 terraform/lambda/idle_watcher.zip
 
 terraform/idle_watcher.zip
+
+.eslintcache
